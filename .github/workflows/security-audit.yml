@@ -79,4 +79,26 @@ jobs:
               print(json.dumps({key:finding.get(key) for key in ("RuleID","File","StartLine","Commit")}))
           PY
           fi
-          exit "$status"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          # Negative control in a disposable local repository. The marker is
+          # random synthetic data and never creates or contacts a real account.
+          control_dir=$(mktemp -d)
+          git init -q "$control_dir"
+          cp .gitleaksignore "$control_dir/.gitleaksignore"
+          python3 - "$control_dir/fixture.txt" <<'PY'
+          import pathlib,secrets,sys
+          pathlib.Path(sys.argv[1]).write_text('example_api_key = "'+secrets.token_hex(32)+'"\n')
+          PY
+          git -C "$control_dir" add fixture.txt .gitleaksignore
+          git -C "$control_dir" -c user.name='Synthetic CI' -c user.email='ci@example.invalid' commit -qm 'Synthetic negative control'
+          control_status=0
+          "$scanner_dir/gitleaks" git --log-opts="--all" --redact=100 --exit-code 1 \
+            --gitleaks-ignore-path "$control_dir/.gitleaksignore" \
+            --report-format json --report-path "$scanner_dir/control-report.json" "$control_dir" || control_status=$?
+          test "$control_status" -eq 1
+          python3 - "$scanner_dir/control-report.json" <<'PY'
+          import json,sys
+          findings=json.load(open(sys.argv[1],encoding="utf-8"))
+          assert any(f.get("RuleID")=="generic-api-key" and f.get("File","").endswith("fixture.txt") for f in findings), "Expected dummy marker detection"
+          print("Negative control passed: unrelated synthetic generic-key finding still fails the scanner.")
+          PY
