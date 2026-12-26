@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import fs from "node:fs";
 import path from "node:path";
+import { writePublicMediaFile } from "@/lib/media-security";
 
 type R2BucketLike = {
   put: (
@@ -58,11 +58,7 @@ export function publicMediaUrl(key: string, customBaseUrl?: string) {
 
 export async function saveMediaFile(key: string, buffer: Buffer | ArrayBuffer | string): Promise<string> {
   const storageDir = getStorageDirectory();
-  const filePath = path.join(storageDir, ...key.split("/"));
-  const dirPath = path.dirname(filePath);
-
-  await fs.promises.mkdir(dirPath, { recursive: true });
-  await fs.promises.writeFile(filePath, Buffer.from(buffer as ArrayBuffer));
+  await writePublicMediaFile(storageDir, key.split("/"), Buffer.from(buffer as ArrayBuffer));
 
   return publicMediaUrl(key);
 }
