@@ -11,9 +11,10 @@ const csp = [
   "img-src 'self' data: https:",
   "font-src 'self' https://fonts.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://static.cloudflareinsights.com",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://static.cloudflareinsights.com`,
   "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://static.cloudflareinsights.com https://cloudflareinsights.com",
   "frame-src 'none'",
+  "object-src 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
 
@@ -55,6 +56,15 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        // Next.js configured headers take precedence over the route handler.
+        // Sandbox all media documents, including pre-existing uploaded SVGs.
+        source: "/api/media/:path*",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        }],
       },
     ];
   },

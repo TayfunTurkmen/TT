@@ -2,7 +2,7 @@
 
 import { getClientIp } from "@/lib/admin-auth";
 import { getAdminSmtpSettings, insertAppointmentRequest, pingD1 } from "@/lib/d1";
-import { verifySimpleFormGuard } from "@/lib/form-guard";
+import { allowPublicFormSubmission, verifySimpleFormGuard } from "@/lib/form-guard";
 import { hasContactNotificationTransport, sendContactNotificationEmail } from "@/lib/smtp-send";
 import { headers } from "next/headers";
 
@@ -45,6 +45,7 @@ export async function submitAppointmentRequest(formData: FormData): Promise<Appo
 
   const h = await headers();
   const ip = getClientIp(h);
+  if (!allowPublicFormSubmission(ip)) return { ok: false, error: "bot" };
   const saved = await insertAppointmentRequest({
     name,
     email,

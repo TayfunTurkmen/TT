@@ -5,7 +5,7 @@ import {
   insertContactMessage,
   pingD1,
 } from "@/lib/d1";
-import { verifySimpleFormGuard } from "@/lib/form-guard";
+import { allowPublicFormSubmission, verifySimpleFormGuard } from "@/lib/form-guard";
 import { hasContactNotificationTransport, sendContactNotificationEmail } from "@/lib/smtp-send";
 import { headers } from "next/headers";
 
@@ -40,6 +40,8 @@ export async function submitContactForm(formData: FormData): Promise<ContactForm
   }
   if (body.length < 10 || body.length > 8000) return { ok: false, error: "invalid" };
   if (locale !== "en" && locale !== "tr") return { ok: false, error: "invalid" };
+
+  if (!allowPublicFormSubmission(ip)) return { ok: false, error: "bot" };
 
   const saved = await insertContactMessage({
     name,
