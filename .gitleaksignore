@@ -1,0 +1,3 @@
+# Verified false positive: SQLite INTEGER PRIMARY KEY AUTOINCREMENT schema column, not a credential.
+# This one historical finding is scoped to its exact commit, file, rule and line.
+6bbbc9491c8ea182dae1877dd302871b0f872430:migrations/0004_wordpress_like_cms.sql:generic-api-key:186
