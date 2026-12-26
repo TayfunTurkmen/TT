@@ -69,4 +69,14 @@ jobs:
           printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$scanner_dir/$archive" | sha256sum --check --strict
           tar -xzf "$scanner_dir/$archive" -C "$scanner_dir" gitleaks
           "$scanner_dir/gitleaks" version
-          "$scanner_dir/gitleaks" git --log-opts="--all" --redact=100 --exit-code 1 .
+          status=0
+          "$scanner_dir/gitleaks" git --log-opts="--all" --redact=100 --exit-code 1 \
+            --report-format json --report-path "$scanner_dir/report.json" . || status=$?
+          if [ "$status" -ne 0 ] && [ -f "$scanner_dir/report.json" ]; then
+            python3 - "$scanner_dir/report.json" <<'PY'
+          import json,sys
+          for finding in json.load(open(sys.argv[1],encoding="utf-8")):
+              print(json.dumps({key:finding.get(key) for key in ("RuleID","File","StartLine","Commit")}))
+          PY
+          fi
+          exit "$status"
